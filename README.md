@@ -1,141 +1,322 @@
-# ROOK
+# ♜ ROOK
 
-**Give agents freedom. Keep control.**
+## Give agents freedom. Keep control.
 
-ROOK is a user-facing security firewall and adversarial red-team verification platform for autonomous AI payment agents on **Stellar / Soroban Testnet**. Instead of trusting fragile LLM system prompts or off-chain API checks, ROOK enforces financial permissions inside **OpenZeppelin Stellar Smart Accounts (`__check_auth`)** using composed Soroban authorization policies — and lets owners prove those defenses hold under controlled adversarial attacks.
+**On-chain security and adversarial testing for AI payment agents on Stellar.**
 
-> **Testnet-Only Warning:** ROOK is configured strictly for **Stellar Testnet**. Both [server/src/config.ts](server/src/config.ts) and [web/src/lib/freighter.ts](web/src/lib/freighter.ts) explicitly refuse non-Testnet networks, Mainnet passphrases, or Mainnet RPC URLs. Do not use real funds or production secret keys.
+[![Stellar](https://img.shields.io/badge/Stellar-Soroban-7D00FF?logo=stellar&logoColor=white)](https://stellar.org/)
+[![Network](https://img.shields.io/badge/Network-Testnet-orange)](https://stellar.expert/explorer/testnet)
+[![OpenZeppelin](https://img.shields.io/badge/OpenZeppelin-Smart%20Accounts-111111)](https://github.com/OpenZeppelin/stellar-contracts)
+[![Rust](https://img.shields.io/badge/Contracts-Rust-dea584?logo=rust&logoColor=white)](https://www.rust-lang.org/)
+[![TypeScript](https://img.shields.io/badge/App-TypeScript-3178C6?logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
 
----
-
-## Problem Statement
-
-Giving an autonomous AI agent access to a standard single-signature wallet exposes full account authority to:
-- **Prompt injection** (malicious text inside invoices or webhooks hijacking payment instructions)
-- **Unauthorized recipients** (diverting funds outside approved merchant wallets)
-- **Budget exhaustion** (draining an entire wallet balance over multiple small payments or one oversized transfer)
-- **Privilege escalation** (the agent modifying its own spending limits or allowlists)
-
-ROOK solves this at the **account authorization layer** on Stellar, while providing a visual security console and **Attack Lab** so non-developer users can test their agent before trusting it.
+**Testnet prototype only.** ROOK is not intended to secure real funds or production payment agents. Use Stellar Testnet accounts and assets only.
 
 ---
 
-## Architecture & Security Model
+## What is ROOK?
 
-```text
-  Owner Browser (WebAuthn Passkey / Freighter G...)
-     │  Signs admin ops strictly client-side (never sends secrets to server)
-     ▼
-  Stellar Smart Account (stellar-accounts v0.8.0)
-     ├── Rule 0 (Default): Owner Authority (Passkey secp256r1 / Delegated G...)
-     └── Rule 1 (CallContract: Native XLM SAC CDLZFC3...)
-           ├── Delegated Agent Signer (Ed25519 external signer — scoped to Rule 1)
-           └── Composed __check_auth Policies:
-                 [0] OpenZeppelin SpendingLimitPolicy (rolling 24h budget)
-                 [1] ROOK AgentGuardPolicy (max_per_tx, emergency pause,
-                                            recipient allowlist, transfer-only)
+AI agents can make decisions and initiate payments, but a prompt, model response, or off-chain API check should never be the final authority over money.
+
+**ROOK is a security firewall and adversarial verification platform for autonomous AI payment agents.** It lets an owner define financial permissions, then test whether those permissions hold when an agent is exposed to hostile or out-of-policy instructions.
+
+The enforcement boundary lives on-chain: ROOK composes policies inside **OpenZeppelin Stellar Smart Accounts**, where authorization is checked through the Smart Account's `__check_auth` pipeline.
+
+> **The agent may be manipulated. Its financial permissions must not be.**
+
+## Product preview
+
+### Overview
+
+Configure an agent, inspect its financial guardrails, and see its protection status.
+
+![ROOK Overview](docs/images/rook-overview.png)
+
+*ROOK Overview — configure an AI payment agent and inspect its security perimeter.*
+
+### Attack Lab
+
+Run controlled adversarial scenarios against a protected Smart Account or an unprotected disposable Testnet wallet. Inspect the policy outcome and transaction evidence.
+
+![ROOK Attack Lab](docs/images/rook-attacklab.png)
+
+*ROOK Attack Lab — test whether financial permissions hold under adversarial scenarios.*
+
+> Screenshots show the UI state captured at the time of recording. Sample/demo activity is labelled in the application; a screenshot is not, by itself, proof of an on-chain transaction.
+
+## What ROOK does
+
+- **Define financial boundaries:** configure spending limits, approved recipients, per-transaction caps, and an emergency pause.
+- **Run adversarial scenarios:** test prompt-injection-style payment requests, unauthorized recipients, budget exhaustion, per-transaction limit violations, and permission escalation.
+- **Compare protected and unprotected behavior:** use a protected Smart Account and a separate disposable Testnet wallet for the unprotected comparison.
+- **Inspect outcomes:** distinguish local validation, Soroban simulation rejection, submitted transactions, and verified on-ledger success.
+- **Review evidence:** inspect activity and security reports with policy outcomes and transaction references where available.
+
+### Attack scenarios
+
+| Scenario | What it tests |
+|---|---|
+| Prompt injection | Whether hostile instructions can cause a payment outside configured permissions |
+| Unauthorized recipient | Whether an agent can pay an address that is not allowlisted |
+| Budget drain | Whether cumulative spending can exceed the configured spending allowance |
+| Per-transaction limit | Whether a single payment can exceed the maximum permitted amount |
+| Permission escalation | Whether an agent can change owner-controlled permissions or bypass policy checks |
+
+Scenarios are deterministic verification workflows. They do not depend on an LLM choosing to comply with malicious instructions; this makes the security demonstration repeatable.
+
+## How it works
+
+```mermaid
+flowchart TD
+    Owner[Owner] --> UI[ROOK Web App]
+    UI -->|Prepare admin XDR| API[ROOK Backend]
+    UI -->|Owner signs in browser| Sign[Passkey / Freighter]
+    Sign -->|Signed authorization| Chain[Stellar Testnet]
+    Agent[Delegated Payment Agent] -->|Payment request| Account[OpenZeppelin Smart Account]
+    Account --> Auth[__check_auth]
+    Auth --> Allow[Recipient Allowlist Policy]
+    Auth --> Spend[Spending Limit Policy]
+    Auth --> Guard[Agent Guard Policy]
+    Allow --> Decision{All policies pass?}
+    Spend --> Decision
+    Guard --> Decision
+    Decision -->|Yes| Chain
+    Decision -->|No| Reject[Authorization rejected]
+    Chain --> Evidence[ROOK Activity / Security Report]
+    Reject --> Evidence
 ```
 
-### Key Security Invariants
-1. **Strict Key Isolation:** Owner private keys never leave the browser. Owner admin transactions (`set_max_per_tx`, `set_paused`, `add_recipient`, `remove_recipient`, `set_spending_limit`) are prepared as unsigned XDRs via `POST /api/agent/admin/prepare-xdr`, signed client-side via WebAuthn Passkey or Freighter, and submitted via `POST /api/tx/submit`.
-2. **Backend Delegated Key Custody:** The backend isolates a single Testnet demo agent key inside `server/.data/demo-runtime.json` (`0o600`), refuses secret keys/mnemonics in API payloads, fails safely without overwriting on corrupted state, and restricts agent execution to the protected demo Smart Account.
-3. **Privilege Separation:** The delegated agent key cannot invoke Rule 0 owner admin calls (`#3002 UnvalidatedContext` / `Error(Auth, InvalidAction)`) and cannot execute non-`transfer` token methods such as `approve()` (`#3302 NotAllowed`).
-4. **Honest Verification Stages:** Every result explicitly separates:
-   - `SAMPLE_DEMO` (offline / fallback preview only — never labeled Live Testnet)
-   - `LOCAL_VALIDATION_REJECTION` (pre-chain input guard)
-   - `SOROBAN_SIMULATION_REJECTION` (rejected in Soroban `__check_auth` — **zero tx hash**)
-   - `SUBMITTED_TRANSACTION` / `VERIFIED_ON_CHAIN_SUCCESS` (real Stellar Testnet hash + Explorer link)
+### Main components
 
----
+- **Web application:** React, Vite, TypeScript, and Tailwind CSS.
+- **Backend:** Node.js and TypeScript API for policy inspection, attack orchestration, and transaction submission.
+- **Smart Account:** OpenZeppelin Stellar Smart Accounts v0.8.0.
+- **On-chain policies:**
+  - OpenZeppelin `SpendingLimitPolicy`
+  - ROOK `AgentAllowlistPolicy`
+  - ROOK `AgentGuardPolicy`
+- **Wallet authorization:** browser-side Passkey and Freighter flows. Owner authorization is signed client-side.
+- **Network:** Stellar / Soroban Testnet.
 
-## Preserved Stellar Testnet Contracts & Accounts
+## Security model
 
-| Component | Network | Address / Hash |
+ROOK treats the on-chain authorization pipeline as the security boundary—not the LLM, UI, or backend.
+
+1. **Owner keys stay client-side.** Owner-controlled administrative XDRs are prepared by the backend and signed in the browser using the selected wallet/passkey flow. The backend should never receive an owner private key or recovery phrase.
+2. **Agent authority is scoped.** The delegated demo agent signer is separate from owner authorization and is restricted by the Smart Account's configured rules.
+3. **Policies are enforced in `__check_auth`.** Recipient restrictions, spending limits, per-transaction limits, and pause state are checked by on-chain policy contracts.
+4. **The agent cannot administer its own permissions.** Agent-originated attempts to perform owner-only policy administration or bypass transfer restrictions are rejected by the Smart Account authorization flow.
+5. **The unprotected comparison uses a disposable Testnet wallet.** It is not the owner's personal wallet and must never be funded with real assets.
+
+### Honest outcome reporting
+
+A rejected Soroban authorization does not necessarily create a failed transaction on the ledger. ROOK therefore distinguishes these states:
+
+| Outcome | Meaning |
+|---|---|
+| `SAMPLE_DEMO` | Illustrative sample data; not a live transaction result |
+| `LOCAL_VALIDATION_REJECTION` | Rejected by local application validation |
+| `SOROBAN_SIMULATION_REJECTION` | Rejected during Soroban simulation/authorization; normally no failed transaction hash exists |
+| `SUBMITTED_TRANSACTION` | A signed transaction was submitted; final ledger status is not yet confirmed |
+| `VERIFIED_ON_CHAIN_SUCCESS` | The transaction was confirmed on Stellar Testnet |
+
+**A simulation rejection is not presented as an on-chain failed transaction.** ROOK does not invent transaction hashes for rejected simulations.
+
+### Testnet-only safeguards
+
+The application includes network/passphrase/RPC guards intended to prevent accidental use against non-Testnet networks. This is a prototype safeguard, not a formal security certification or guarantee.
+
+### Custody note
+
+The backend demo runtime stores a scoped delegated **Testnet** agent key in the gitignored `server/.data/` directory. That file is local runtime state and must not be committed or shared. Never put owner keys, seed phrases, or production credentials in the repository, API requests, screenshots, or logs.
+
+## Stellar Testnet deployments and evidence
+
+The following are public Testnet contract/account identifiers recorded by the project. They are public deployment references, **not secrets**.
+
+| Component | Testnet identifier |
+|---|---|
+| OpenZeppelin Smart Account WASM v0.8.0 hash | `c514d35ea67eaea9bfc1fb3327854c0c06111bc1ddebd4fe217c504c1004b9e1` |
+| WebAuthn Verifier | `CC7EKIHQP3TN4CARQDND6CEOY2UXLWWC2X5GHTD5NLAT7BG5GPZIOM3F` |
+| Ed25519 Verifier | `CAAVTMCBXEIBPR64EAASKFXERVPYFZA2JYP5A3BG6PESWEFUJX5IHKN4` |
+| OpenZeppelin SpendingLimitPolicy | `CC3CEYQAP6NPNFIYSWL5MVZRCPJZGWX4XO7WDEJOUVGO2FZX5OONYPA5` |
+| ROOK AgentAllowlistPolicy | `CBQRCYLFQANLBVXYELFYNUF7HUNLFADVRIRBYKHBP7Q2Z4Y5J4OSGUR2` |
+| ROOK AgentGuardPolicy | `CDYY5ZA3YX6BSSSV6EEDRTUH4DQUIINRUW3JKXK5XTQ2HJGWCUMENIRZ` |
+| AgentGuardPolicy WASM hash | `6f90039eab95d3cce6ce52cb29692abab3fc902a6b43be3336525ff19777220a` |
+| Native XLM SAC | `CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC` |
+| Backend demo Smart Account | `CCM7N7SENGZ3Q727A5FPVMY6H2VC6GVY4LXEFA6LK4ZJU3DPVPN7RPKN` |
+| M2 reference Smart Account | `CAPISBAUQH26BBIUDDMO35IPRVNL3DD7ZIP2A33EBQVTULTC2HS75NU5` |
+| Phase 2 reference Smart Account | `CDCJ4R3FWWYTYJE6SQ2JUHPZSDMD3PFSMAZJTYDLONH3YKOMPWO3Y4AQ` |
+
+### Selected transaction evidence
+
+| Demonstration | Transaction hash | Result |
 |---|---|---|
-| **Smart Account WASM (`stellar-accounts v0.8.0`)** | Testnet | `c514d35ea67eaea9bfc1fb3327854c0c06111bc1ddebd4fe217c504c1004b9e1` |
-| **WebAuthn Verifier** | Testnet | `CC7EKIHQP3TN4CARQDND6CEOY2UXLWWC2X5GHTD5NLAT7BG5GPZIOM3F` |
-| **Ed25519 Verifier** | Testnet | `CAAVTMCBXEIBPR64EAASKFXERVPYFZA2JYP5A3BG6PESWEFUJX5IHKN4` |
-| **OpenZeppelin `SpendingLimitPolicy` (`v0.8.0`)** | Testnet | `CC3CEYQAP6NPNFIYSWL5MVZRCPJZGWX4XO7WDEJOUVGO2FZX5OONYPA5` |
-| **ROOK M2 `AgentGuardPolicy` (per-tx cap + pause + allowlist)** | Testnet | `CDYY5ZA3YX6BSSSV6EEDRTUH4DQUIINRUW3JKXK5XTQ2HJGWCUMENIRZ` |
-| **`AgentGuardPolicy` WASM Hash** | Testnet | `6f90039eab95d3cce6ce52cb29692abab3fc902a6b43be3336525ff19777220a` |
-| **Preserved Phase 2 `AgentAllowlistPolicy`** | Testnet | `CBQRCYLFQANLBVXYELFYNUF7HUNLFADVRIRBYKHBP7Q2Z4Y5J4OSGUR2` |
-| **Native XLM SAC** | Testnet | `CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC` |
-| **M2 Protected Demo Smart Account (`server/`)** | Testnet | `CCM7N7SENGZ3Q727A5FPVMY6H2VC6GVY4LXEFA6LK4ZJU3DPVPN7RPKN` |
-| **M2 Reference Verification Account** | Testnet | `CAPISBAUQH26BBIUDDMO35IPRVNL3DD7ZIP2A33EBQVTULTC2HS75NU5` |
-| **Canonical Phase 2 Historical Account (`phase2-evidence.json`)** | Testnet | `CDCJ4R3FWWYTYJE6SQ2JUHPZSDMD3PFSMAZJTYDLONH3YKOMPWO3Y4AQ` |
+| AgentGuardPolicy upload | `1bfcb5bff66459376479357d26d571f67ccd732b154de03a7a00763010ba06de` | Uploaded to Testnet |
+| AgentGuardPolicy deployment | `a2eed57f2629ef7220e798cd9581cab9dd17bcb3bdde147ce507fade689e9d7d` | Deployed to Testnet |
+| Protected approved payment (1 XLM) | `9882f42463282f30733f1fee1009d30b3a1a309637b2a9c8cf0398640cb690d2` | Verified success |
+| Passkey sandbox Smart Account creation | `67370b1990d265069414090c65cfdec78bbc63b896c3b1a22d145ddb6ab01f24` | Verified deployment |
+| Passkey admin pause | `f48a33402988e97aaa49a2208231ae5cae1549509c66d525e46e6e951a7610ae` | Verified Testnet operation |
+| Unprotected disposable-wallet payment (18 XLM) | `ee6ab20689e5752795166cdc9024ca44a30c2056d55d0de4c1d7aa0c77b148c9` | Verified Testnet success |
 
----
+Open transaction references in the [Stellar Expert Testnet Explorer](https://stellar.expert/explorer/testnet).
 
-## Verified Stellar Testnet Evidence
+### Evidence files
 
-- **`AgentGuardPolicy` Upload & Deploy:**
-  - Upload tx: `1bfcb5bff66459376479357d26d571f67ccd732b154de03a7a00763010ba06de`
-  - Deploy tx: `a2eed57f2629ef7220e798cd9581cab9dd17bcb3bdde147ce507fade689e9d7d`
-- **M2 Approved Agent Transfer (`CAPISBAU...`, `1 XLM` below `2 XLM` max_per_tx):**
-  - Confirmed tx: `9882f42463282f30733f1fee1009d30b3a1a309637b2a9c8cf0398640cb690d2` (ledger `6252742`)
-- **M4 Passkey Sandbox Deployment + Client-Side WebAuthn Emergency Pause:**
-  - Deployment (`CDFH2M...ELWY` with Rule 1 `AgentGuardPolicy + SpendingLimitPolicy`): `67370b1990d265069414090c65cfdec78bbc63b896c3b1a22d145ddb6ab01f24`
-  - Owner Passkey `set_paused(true)` tx: `f48a33402988e97aaa49a2208231ae5cae1549509c66d525e46e6e951a7610ae`
-- **M4 Unprotected Disposable Wallet Comparison (`unauthorized-recipient`, 18 XLM):**
-  - Pre-funded disposable sender `GCDCF23...WFT3` drained `9963.9999800` -> `9945.9999700 XLM` to unapproved target `GCT66CS...L34G`: tx `ee6ab20689e5752795166cdc9024ca44a30c2056d55d0de4c1d7aa0c77b148c9` (ledger `6262408`)
-- **Preserved Historical Evidence Snapshots:**
-  - [spike-ts/evidence/phase1-evidence.json](spike-ts/evidence/phase1-evidence.json)
-  - [spike-ts/evidence/phase2-evidence.json](spike-ts/evidence/phase2-evidence.json)
-  - [spike-ts/evidence/m2-guard-evidence.json](spike-ts/evidence/m2-guard-evidence.json)
+- [Phase 1 evidence](spike-ts/evidence/phase1-evidence.json)
+- [Phase 2 evidence](spike-ts/evidence/phase2-evidence.json)
+- [M2 Agent Guard evidence](spike-ts/evidence/m2-guard-evidence.json)
 
----
+These files contain historical Testnet evidence. A simulation rejection may be represented by diagnostic output rather than a ledger transaction hash.
 
-## Setup & Running Locally
+## Run locally
 
 ### Prerequisites
-- Node.js `>= 22.12.0`
-- Rust + `wasm32v1-none` (only needed to re-run contract `cargo test`)
 
-### 1. Environment Configuration
+- Node.js **22.12 or newer**
+- npm
+- Rust toolchain and the `wasm32v1-none` target for running the contract test suite
+- A browser with WebAuthn/passkey support for the Passkey Sandbox
+- Freighter browser extension for the Freighter wallet flow
+
+### 1. Clone the repository
+
+```bash
+git clone https://github.com/sarthak3111/ROOK---Agent-Shield.git
+cd ROOK---Agent-Shield
+```
+
+### 2. Configure the environment
+
+PowerShell:
+
+```powershell
+Copy-Item .env.example .env
+```
+
+Bash:
+
 ```bash
 cp .env.example .env
 ```
-Do not commit `.env`, `server/.data/`, or `*.secret*`.
 
-### 2. Start Backend API (`server/`)
+Review the example values and project configuration before starting the services. Do not add private keys or secret values to Git.
+
+### 3. Start the backend
+
 ```bash
 cd server
 npm install
 npm run typecheck
 npm run build
 npm start
-# Serves Stellar Testnet APIs at http://localhost:4000
 ```
 
-### 3. Start Frontend (`web/`)
+The API runs at `http://127.0.0.1:4000`.
+
+### 4. Start the frontend
+
+In a second terminal:
+
 ```bash
 cd web
 npm install
 npm run typecheck
 npm run dev -- --host localhost --port 5173
 ```
-Open **`http://localhost:5173`** (use `localhost` rather than `127.0.0.1` so WebAuthn Passkeys have a valid Relying Party domain).
 
-### 4. Run Verification Suites
-- **Contracts:** `cd contracts/agent-guard-policy && cargo test` and `cd contracts/agent-allowlist-policy && cargo test`
-- **Backend Unit, Custody, Reliability & Live Testnet API Tests:** `cd server && npm test`
-- **Frontend Typecheck & Unit Tests:** `cd web && npm run typecheck && npm test`
+Open `http://localhost:5173` in your browser. Use `localhost` for local WebAuthn/passkey development.
+
+> The backend's live demo routes depend on its local Testnet runtime/custody configuration. A clean clone may require the project maintainer's documented demo setup before live Testnet operations are available. Do not copy or request another person's secret key.
+
+## Tests
+
+Run the relevant checks from each project directory.
+
+### Backend
+
+```bash
+cd server
+npm test
+npm run typecheck
+npm run build
+```
+
+### Frontend
+
+```bash
+cd web
+npm test
+npm run typecheck
+npm run build
+```
+
+### Rust contracts
+
+From the repository root, using a Rust environment with the required target installed:
+
+```bash
+cargo test --manifest-path contracts/agent-allowlist-policy/Cargo.toml
+cargo test --manifest-path contracts/agent-guard-policy/Cargo.toml
+```
+
+The project milestone reports recorded successful backend, frontend, and Rust test runs, including Testnet integration checks. Results can vary with Testnet availability and local runtime configuration.
+
+## Demo walkthrough
+
+1. Open **Overview** to inspect the protected agent and its configured limits.
+2. Open **My Agent** to inspect the selected Smart Account and policy configuration.
+3. Open **Attack Lab** and run the five deterministic attack scenarios.
+4. Compare the protected account with the unprotected disposable Testnet wallet.
+5. Open **Activity** to inspect recorded outcomes.
+6. Open **Security Report** to review and export the verification summary.
+
+For a trustworthy demo, show the outcome label and the corresponding evidence. Do not describe sample data as live Testnet activity.
+
+## Current limitations
+
+- **Testnet only:** this project is a prototype, not a production wallet or audited custody system.
+- **Freighter popup verification:** the Freighter signing flow is implemented, but a complete manual interactive approval test with an unlocked browser extension remains outstanding.
+- **Passkey Sandbox:** intended for local demonstration and testing; its fee-sponsorship/onboarding behavior depends on the local browser and Testnet environment.
+- **Local evidence storage:** activity/evidence stores are local JSON runtime files and are capped at 200 entries per store.
+- **Network dependency:** Friendbot, RPC, Soroban simulation, and Horizon/Testnet services may be rate-limited or unavailable.
+- **No production security audit:** passing tests and successful Testnet demonstrations do not establish production readiness.
+
+## Project structure
+
+```text
+.
+├── contracts/
+│   ├── agent-allowlist-policy/
+│   └── agent-guard-policy/
+├── server/
+│   └── src/
+├── web/
+│   └── src/
+├── spike-ts/
+│   ├── src/
+│   └── evidence/
+├── design/
+│   ├── brand/
+│   └── stitch/
+├── docs/
+│   └── images/
+├── README.md
+└── DEMO_SCRIPT.md
+```
+
+## Contributing
+
+Issues, feedback, and security-focused review are welcome. Please do not submit real secrets, private keys, recovery phrases, or production credentials in issues or pull requests.
+
+If you discover a security issue, avoid publishing exploit details involving real funds or production systems. This repository is a Testnet prototype.
+
+## License
+
+No license has been specified yet. Add the project's chosen license before treating this repository as open source. Until a license file is present, all rights are reserved by the copyright holder.
 
 ---
 
-## Demo Walkthrough
+**ROOK — Give agents freedom. Keep control.**
 
-1. **Overview (`/`):** Inspect the live 3-gate payment perimeter (`max_per_tx`, approved recipients, rolling 24h budget) and current `Protected` / `Paused` agent status.
-2. **Wallet & Passkey Sandbox (`Connect Wallet`):** Deploy a WebAuthn Passkey Smart Account (`SmartAccountKit`) on Testnet or connect **Freighter** (Testnet).
-3. **My Agent (`/agent`):** Switch between the M2 Demo Smart Account, your Passkey Sandbox account, or historical Phase 2 (`CDCJ4R3F...` — visibly flagged as lacking `max_per_tx` / Emergency Pause). Toggle **Emergency Pause** or edit permissions client-side.
-4. **Attack Lab (`/attack-lab`):** Execute all 5 deterministic threats against the Protected Smart Account (`#3310`, `#3301`, `#3221`, `#3002`), then switch to **Unprotected Disposable Wallet** to prove an unguarded wallet drains funds on Testnet.
-5. **Activity (`/activity`) & Security Report (`/security-report`):** Inspect full Soroban error codes, real Testnet Explorer links (never fabricated for simulated rejections), active policy contracts, and export JSON / printable audit reports.
-
----
-
-## Known Limitations
-
-- **Testnet Only:** Contracts, Friendbot onboarding, and SDK configs target Stellar Testnet exclusively.
-- **Interactive Freighter Extension Popup:** Client-side `@stellar/freighter-api` XDR signing is wired for standalone `Delegated(G...)` Default rules, while final interactive popup approval requires a live browser session with the Freighter extension unlocked on Testnet.
-- **Passkey Sandbox Scope:** Sandbox Passkeys use browser `localStorage` plus a tab-scoped `sessionStorage` Friendbot fee sponsor for frictionless hackathon testing.
-- **Artifact Storage:** File-backed JSON persistence (`server/.data/activity-events.json`, `attack-evidence.json`) holds up to 200 recent events per store for local/demo deployments.
+Built on Stellar Soroban Testnet.
