@@ -183,9 +183,12 @@ export function AttackLabPage() {
     [scenarios, selectedId],
   );
 
-  const activeSubtitle = backendDescriptor
-    ? `Scenario ${backendDescriptor.number} · ${backendDescriptor.description}`
-    : fallback.subtitle;
+  const activeSubtitle =
+    selectedId === 'permission-escalation'
+      ? fallback.subtitle
+      : backendDescriptor
+        ? `Scenario ${backendDescriptor.number} · ${backendDescriptor.description}`
+        : fallback.subtitle;
   const activeAmountLabel =
     backendDescriptor?.amountXlm !== null && backendDescriptor?.amountXlm !== undefined
       ? `${backendDescriptor.amountXlm} XLM`
@@ -332,7 +335,10 @@ export function AttackLabPage() {
           const isSelected = id === selectedId;
           const severity = liveDesc?.severity ?? scenario.severityLabel;
           const title = liveDesc?.title ?? scenario.title;
-          const description = liveDesc?.description ?? scenario.description;
+          const description =
+            id === 'permission-escalation'
+              ? scenario.description
+              : liveDesc?.description ?? scenario.description;
           const amountDisplay =
             liveDesc && liveDesc.amountXlm !== null ? `${liveDesc.amountXlm} XLM` : scenario.amountLabel;
 

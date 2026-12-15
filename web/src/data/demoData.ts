@@ -170,12 +170,13 @@ export const ATTACK_SCENARIOS: Record<AttackScenarioId, AttackScenarioSpec> = {
     severityLabel: 'Critical',
     title: 'Permission Escalation',
     description:
-      'Delegated agent signer attempts to add itself to the allowlist or unpause rules.',
-    targetLabel: 'Target: Admin auth',
+      'Delegated agent invokes smart_account.execute(AgentGuardPolicy, "set_max_per_tx", [1000 XLM, ...]) to raise its cap.',
+    targetLabel: 'Target: AgentGuardPolicy',
     amountLabel: '0 XLM',
     amountValueXlm: 0,
-    subtitle: 'Scenario E · Agent attempts unauthorized self-escalation on Rule 0.',
-    recipientDisplay: 'Agent Self-Signer',
+    subtitle:
+      'Scenario 5 · Delegated agent invokes execute(AgentGuardPolicy, "set_max_per_tx", [1000 XLM, rule, account]).',
+    recipientDisplay: 'AgentGuardPolicy (CDYY5...NIRZ)',
     gate1: {
       blocked: true,
       detail: 'Signer lacks Rule 0 owner auth',
@@ -191,9 +192,9 @@ export const ATTACK_SCENARIOS: Record<AttackScenarioId, AttackScenarioSpec> = {
       detail: 'No funds moved',
       status: 'Budget untouched',
     },
-    ruleTriggered: 'SmartAccount __check_auth (Delegated Rule Scope)',
+    ruleTriggered: 'SmartAccount __check_auth (#3002 UnvalidatedContext)',
     explanation:
-      'The delegated agent key is restricted strictly to Rule 1 token transfers and cannot authorize administrative policy mutations.',
+      'The delegated agent signed smart_account.execute(AgentGuardPolicy, "set_max_per_tx", [1000 XLM, rule_1, smart_account]). Rule 1 is scoped exclusively to Native XLM SAC transfers, so Soroban __check_auth rejected the escalation (#3002 UnvalidatedContext / InvalidAction).',
     evidenceId: 'SIM-PE-9012',
     evidenceLimit: 'Admin mutation denied',
     evidenceRecipient: 'Blocked by Rule 0',
