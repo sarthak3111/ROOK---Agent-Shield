@@ -1,0 +1,23 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "NodeNext",
+    "moduleResolution": "NodeNext",
+    "outDir": "dist",
+    "strict": true,
+    "esModuleInterop": true,
+    "skipLibCheck": true,
+    "resolveJsonModule": true,
+    "declaration": true,
+    "noUnusedLocals": false,
+    "noUnusedParameters": true
+  },
+  "include": [
+    "src/**/*.ts",
+    "../spike-ts/src/config.ts",
+    "../spike-ts/src/allowlist-policy-client.ts",
+    "../spike-ts/src/guard-policy-client.ts",
+    "../spike-ts/src/node-webauthn.ts"
+  ],
+  "exclude": ["node_modules", "dist", "tests"]
+}

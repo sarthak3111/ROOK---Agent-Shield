@@ -1,0 +1,92 @@
+{
+  "executedAt": "2026-12-14T21:09:35.547Z",
+  "network": "testnet",
+  "rpcUrl": "https://soroban-testnet.stellar.org",
+  "sdkVersion": "smart-account-kit@0.11.1",
+  "contracts": {
+    "accountWasmHash": "c514d35ea67eaea9bfc1fb3327854c0c06111bc1ddebd4fe217c504c1004b9e1",
+    "smartAccountContractId": "CAQCHZJPR7TA2FR55XTOZIXWTCC4VXN4D5ZBPH3BJ5IUAWSNV5SSKJBC",
+    "webauthnVerifierAddress": "CC7EKIHQP3TN4CARQDND6CEOY2UXLWWC2X5GHTD5NLAT7BG5GPZIOM3F",
+    "ed25519VerifierAddress": "CAAVTMCBXEIBPR64EAASKFXERVPYFZA2JYP5A3BG6PESWEFUJX5IHKN4",
+    "spendingLimitPolicyAddress": "CC3CEYQAP6NPNFIYSWL5MVZRCPJZGWX4XO7WDEJOUVGO2FZX5OONYPA5",
+    "nativeXlmSacAddress": "CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC"
+  },
+  "actors": {
+    "deployerPublicKey": "GCWFLLDVTD66G5KZH7GRCI27TEG6PYBYD3Y6UXAXJQTTDU32IAIWD75X",
+    "agentSignerPublicKey": "GCQXOGUFFWP4ELCDX56ET5ZCFVSCG6BFFPOZDOAY2F45NXOONSQECRZP",
+    "agentRuleId": 1,
+    "approvedRecipientPublicKey": "GDY5AP5CUY6E6VZHNBSPTVPN26G5IYLBVHXHWPQ4VI2KZQNAP3HE3VZG",
+    "unauthorizedRecipientPublicKey": "GBMX6YMI3QDDXKIVARTAWTPJMOABJPAXFGOLTWW5Z7PTL5W7D6G67F6M"
+  },
+  "deployment": {
+    "creationTransactionHash": "5b894e99903d8355b7762d07f40b2ef7be2a567520c87f3c5f1e6d4fa6803fb2",
+    "creationLedger": 6251778,
+    "fundTransactionHash": "cbdd59dbc50cbc5dd37097b7e2c9f02103e86ddace029b88202038f2f05c2b2b",
+    "initialSmartAccountBalanceStroops": "99950000000"
+  },
+  "policyConfig": {
+    "spendingLimitStroops": "50000000",
+    "spendingLimitXlm": 5,
+    "periodLedgers": 17280,
+    "onChainBeforeTransfer": {
+      "spending_limit": "50000000",
+      "period_ledgers": 17280,
+      "cached_total_spent": "0",
+      "history_count": 0
+    }
+  },
+  "permittedTransfer": {
+    "amountStroops": "10000000",
+    "amountXlm": 1,
+    "success": true,
+    "txHash": "d1e4ca2ff8ce4522e17580e7d85ad50bddc29ab564e79ee45940402b1f33887c",
+    "ledger": 6251783,
+    "recipientBalanceAfterStroops": "10000000",
+    "smartAccountBalanceAfterStroops": "99940000000",
+    "onChainSpentAfterStroops": "10000000",
+    "onChainHistoryCountAfter": 1
+  },
+  "overLimitTransfer": {
+    "attemptedAmountStroops": "100000000",
+    "attemptedAmountXlm": 10,
+    "sdkSuccess": false,
+    "errorName": "SimulationError",
+    "errorMessage": "Re-simulation failed: HostError: Error(Auth, InvalidAction)",
+    "rawDiagnostic": "Re-simulation failed: HostError: Error(Auth, InvalidAction)",
+    "recipientBalanceAfterStroops": "10000000",
+    "onChainSpentAfterStroops": "10000000",
+    "rawSubmissionProbe": {
+      "simError": "HostError: Error(Auth, InvalidAction)",
+      "simDiagnosticEvents": [
+        "topics=[\"fn_call\", {\"0\":215,\"1\":146,\"2\":139,\"3\":114,\"4\":194,\"5\":112,\"6\":60,\"7\":207,\"8\":234,\"9\":247,\"10\":235,\"11\":159,\"12\":244,\"13\":239,\"14\":77,\"15\":80,\"16\":74,\"17\":85,\"18\":168,\"19\":185,\"20\":121,\"21\":252,\"22\":155,\"23\":69,\"24\":14,\"25\":162,\"26\":200,\"27\":66,\"28\":180,\"29\":209,\"30\":206,\"31\":97}, \"transfer\"] data=scvVec",
+        "topics=[\"fn_call\", {\"0\":32,\"1\":35,\"2\":229,\"3\":47,\"4\":143,\"5\":230,\"6\":13,\"7\":22,\"8\":61,\"9\":237,\"10\":230,\"11\":236,\"12\":162,\"13\":246,\"14\":152,\"15\":133,\"16\":202,\"17\":221,\"18\":188,\"19\":31,\"20\":114,\"21\":23,\"22\":159,\"23\":97,\"24\":79,\"25\":81,\"26\":64,\"27\":90,\"28\":77,\"29\":175,\"30\":101,\"31\":37}, \"__check_auth\"] data=scvVec",
+        "topics=[\"fn_call\", {\"0\":1,\"1\":89,\"2\":176,\"3\":65,\"4\":185,\"5\":16,\"6\":23,\"7\":199,\"8\":220,\"9\":32,\"10\":1,\"11\":37,\"12\":22,\"13\":228,\"14\":141,\"15\":95,\"16\":130,\"17\":228,\"18\":26,\"19\":78,\"20\":31,\"21\":208,\"22\":108,\"23\":38,\"24\":243,\"25\":201,\"26\":43,\"27\":16,\"28\":180,\"29\":77,\"30\":250,\"31\":131}, \"verify\"] data=[{\"0\":180,\"1\":16,\"2\":115,\"3\":56,\"4\":45,\"5\":84,\"6\":29,\"7\":166,\"8\":123,\"9\":6,\"10\":114,\"11\":49,\"12\":55,\"13\":231,\"14\":88,\"15\":232,\"16\":70,\"17\":60,\"18\":171,\"19\":136,\"20\":228,\"21\":202,\"22\":128,\"23\":197,\"24\":82,\"25\":180,\"26\":171,\"27\":220,\"28\":223,\"29\":200,\"30\":161,\"31\":127},{\"0\":161,\"1\":119,\"2\":26,\"3\":133,\"4\":45,\"5\":159,\"6\":194,\"7\":44,\"8\":67,\"9\":191,\"10\":124,\"11\":73,\"12\":247,\"13\":34,\"14\":45,\"15\":100,\"16\":35,\"17\":120,\"18\":37,\"19\":43,\"20\":221,\"21\":145,\"22\":184,\"23\":24,\"24\":209,\"25\":121,\"26\":214,\"27\":221,\"28\":206,\"29\":108,\"30\":160,\"31\":65},{\"0\":242,\"1\":58,\"2\":162,\"3\":188,\"4\":81,\"5\":4,\"6\":224,\"7\":24,\"8\":145,\"9\":77,\"10\":191,\"11\":49,\"12\":250,\"13\":7,\"14\":247,\"15\":201,\"16\":122,\"17\":27,\"18\":167,\"19\":49,\"20\":186,\"21\":55,\"22\":114,\"23\":232,\"24\":81,\"25\":102,\"26\":107,\"27\":180,\"28\":139,\"29\":192,\"30\":230,\"31\":237,\"32\":80,\"33\":25,\"34\":120,\"35\":126,\"36\":35,\"37\":5,\"38\":105,\"39\":85,\"40\":188,\"41\":48,\"42\":155,\"43\":12,\"44\":104,\"45\":148,\"46\":183,\"47\":12,\"48\":162,\"49\":14,\"50\":33,\"51\":166,\"52\":207,\"53\":242,\"54\":139,\"55\":166,\"56\":191,\"57\":103,\"58\":128,\"59\":94,\"60\":61,\"61\":105,\"62\":90,\"63\":6}]",
+        "topics=[\"fn_return\", \"verify\"] data=true",
+        "topics=[\"fn_call\", {\"0\":182,\"1\":34,\"2\":98,\"3\":0,\"4\":127,\"5\":154,\"6\":246,\"7\":149,\"8\":24,\"9\":149,\"10\":151,\"11\":214,\"12\":87,\"13\":49,\"14\":19,\"15\":211,\"16\":147,\"17\":90,\"18\":252,\"19\":187,\"20\":191,\"21\":97,\"22\":145,\"23\":46,\"24\":165,\"25\":76,\"26\":237,\"27\":23,\"28\":55,\"29\":235,\"30\":156,\"31\":220}, \"enforce\"] data=scvVec",
+        "topics=[\"error\", {\"type\":\"contract\",\"code\":3221}] data=[\"failing with contract error\",3221]",
+        "topics=[\"error\", {\"type\":\"contract\",\"code\":3221}] data=\"escalating error to VM trap from failed host function call: fail_with_error\"",
+        "topics=[\"log\"] data=[\"VM call trapped with HostError\",\"enforce\",{\"type\":\"contract\",\"code\":3221}]",
+        "topics=[\"error\", {\"type\":\"contract\",\"code\":3221}] data=scvVec",
+        "topics=[\"error\", {\"type\":\"contract\",\"code\":3221}] data=\"escalating error to VM trap from failed host function call: call\"",
+        "topics=[\"log\"] data=[\"VM call trapped with HostError\",\"__check_auth\",{\"type\":\"contract\",\"code\":3221}]",
+        "topics=[\"error\", {\"type\":\"system\",\"errorType\":\"sceAuth\",\"code\":6,\"value\":\"scecInvalidAction\"}] data=[\"failed account authentication with error\",\"CAQCHZJPR7TA2FR55XTOZIXWTCC4VXN4D5ZBPH3BJ5IUAWSNV5SSKJBC\",{\"type\":\"contract\",\"code\":3221}]"
+      ],
+      "decodedContractErrorFromSim": {
+        "code": 3221,
+        "name": "SpendingLimitExceeded",
+        "family": "SpendingLimit",
+        "message": "The transfer would exceed the spending limit for the current period."
+      },
+      "sendStatus": "ERROR",
+      "hash": "e9eaa49981971e14885ef2d9d03e3bbd8e781bebc1fbcd17766adfe82d79c8d5",
+      "diagnostic": "AAAAAAAAAGT////vAAAAAA=="
+    }
+  },
+  "agentSelfEscalationAttempt": {
+    "attemptedAction": "setSpendingLimit(1000 XLM) signed only by agent key",
+    "sdkSuccess": false,
+    "errorName": "SimulationError",
+    "errorMessage": "Re-simulation failed: HostError: Error(Auth, InvalidAction)",
+    "rawDiagnostic": "Re-simulation failed: HostError: Error(Auth, InvalidAction)"
+  }
+}
